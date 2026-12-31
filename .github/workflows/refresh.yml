@@ -1,0 +1,29 @@
+name: 刷新贪吃蛇贡献图
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 18 * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: public-contribution-calendar
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - name: 从公开贡献日历生成 SVG
+        run: node scripts/snake.mjs
+      - name: 只提交更新后的贡献图
+        run: |
+          if git diff --quiet -- assets/snake.svg; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- assets/snake.svg
+          git commit -m "刷新公开贡献日历"
+          git push
